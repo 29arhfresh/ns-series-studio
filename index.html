@@ -159,6 +159,41 @@ function show(n,i=0){
  button('Изображение',()=>{out.value=['Создай кинематографичный стоп-кадр.','Жанр — '+(p.story[1]||''),describe(p.world.slice(0,2),2),hero&&describe(hero.slice(0,3),1),row[1],row[2],row[4],row[6],(row[7]||'').match(/\d+:\d+/)?.[0]].filter(Boolean).join('\n')})
  button('Видео',()=>{out.value=video})
  grid.append(out)
+ const panel=document.createElement('details')
+ panel.open=true
+ panel.innerHTML='<summary>Joye YouTube · 11 навыков</summary><p>Выбери задачу для текущего кадра. Скопируй задание в чат с подключённым Joye. Студия сама не вызывает плагин.</p><label>Задача <select style="width:100%;margin:10px 0"></select></label><button class="primary">Скопировать задание Joye</button> <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a><textarea readonly aria-label="Задание Joye"></textarea><small role="status"></small>'
+ const jobs=[
+ ['Shotcaller v3','Seedance 2.5','Дай видеопромпт с таймингом в целых секундах. Сохрани дословную реплику, опиши движение камеры и видимое действие.'],
+ ['Magicut v2','MAGI-2','Подготовь сцену по кадрам этой серии. Сначала синопсис, затем для каждого плана укажи высоту камеры и объектив. Сохрани географию сцены.'],
+ ['Musecut v1','Muse Video 2','Создай промпт для реалистичной сцены. Передай паузы, взгляд, фактуру света и естественную игру без новых реплик.'],
+ ['Scenecraft v2','Локация','Подготовь промпт для статичного изображения места действия. Задай композицию, глубину и направление света.'],
+ ['Castkit v1','Внешность героя','Составь промпт для эталонного портрета по грудь на нейтральном сером фоне. Зафиксируй черты лица и костюм.'],
+ ['Seedcast v2','Кинопробы','Составь промпт для трёхпанельного кинематографического листа героя с единым лицом и студийным светом.'],
+ ['Voicesheet v1','Голос героя','Подготовь текст и эмоциональную разметку для записи голосового референса героя.'],
+ ['Seedplate v1','Пустая локация','Составь промпт для пустой локации на винтажной плёнке с выразительным зерном и контрастным светом.'],
+ ['Happydirector v2','Happy Wan','Подготовь видеопромпт с точной географией и последовательностью эффектов, оправданных действием.'],
+ ['Motiondojo v1','Перенос движения','Для Genjutsu уточни, какие движения переносить из видеореференса. Если он отсутствует, попроси приложить его.'],
+ ['Story Bible Builder','Библия сериала','Собери единый документ о мире, героях, хронологии и правилах сериала. Отметь противоречия и задай вопросы о пробелах.']
+ ]
+ const menu=panel.querySelector('select'),task=panel.querySelector('textarea'),notice=panel.querySelector('small')
+ jobs.forEach(([skill,label],k)=>menu.add(new Option(label+' · '+skill,k)))
+ function updateTask(){
+  const k=menu.selectedIndex,[skill,label,goal]=jobs[k]
+  const scene=r=>[describe(r,3),describe(p.cast[Number(r[8]||0)]||[],1)].join('\n')
+  const context=k===10?[describe(p.story,0),...p.cast.map(c=>describe(c,1)),...p.shots.map(scene)]:
+   k===1?p.shots.filter(r=>r[0]===row[0]).map(scene):
+   [4,5,6].includes(k)?[hero?describe(hero,1):'Герой не выбран. Запроси описание.']:
+   k===7?[row[1],row[6]]:[scene(row)]
+  task.value=['Используй навык '+skill+' из Joye YouTube — 11 skills. Если он недоступен, сообщи об этом до выполнения.',label+'. '+goal,p.story[0],p.story[1],describe(p.world,2),...context].filter(Boolean).join('\n\n')
+  notice.textContent=''
+ }
+ menu.onchange=updateTask
+ updateTask()
+ panel.querySelector('button').onclick=async()=>{
+  try{await navigator.clipboard.writeText(task.value);notice.textContent='Скопировано. Вставь в чат с Joye.'}
+  catch{task.focus();task.select();notice.textContent='Скопируй выделенное задание вручную.'}
+ }
+ grid.append(panel)
  button('Копировать',async e=>{const el=e.currentTarget;try{await navigator.clipboard.writeText(out.value);el.textContent='Скопировано'}catch{out.select();el.textContent='Скопируйте выделенный текст'}})
  return
  }
